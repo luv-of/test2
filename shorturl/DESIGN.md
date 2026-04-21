@@ -1,5 +1,120 @@
 # 短链接服务 — 设计文档
 
+## 0. 本地环境搭建与启动
+
+### 环境要求
+
+| 工具 | 版本要求 |
+|------|---------|
+| JDK | 17+ |
+| Maven | 3.8+（项目自带 mvnw，无需单独安装） |
+| Redis | 6.0+ |
+
+### 安装 Redis
+
+**Windows：**
+```bash
+# 方式一：使用 winget
+winget install Redis.Redis
+
+# 方式二：使用 Chocolatey
+choco install redis-64
+
+# 方式三：使用 WSL
+wsl sudo apt install redis-server
+```
+
+**macOS：**
+```bash
+brew install redis
+brew services start redis
+```
+
+**Linux：**
+```bash
+sudo apt install redis-server
+sudo systemctl start redis
+```
+
+### 启动步骤
+
+```bash
+# 1. 确认 Redis 已启动
+redis-cli ping
+# 预期输出：PONG
+
+# 2. 进入项目目录
+cd shorturl
+
+# 3. 编译项目
+./mvnw compile
+
+# 4. 启动服务
+./mvnw spring-boot:run
+```
+
+服务启动后监听 `http://localhost:8080`。
+
+### 验证服务
+
+```bash
+# 创建短链接
+curl -X POST http://localhost:8080/links \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://www.example.com/path?query=value"}'
+
+# 预期响应：
+# {"shortCode":"aK3nLp","shortUrl":"http://localhost:8080/aK3nLp"}
+
+# 通过短码重定向
+curl -v http://localhost:8080/aK3nLp
+# 预期：HTTP/1.1 302 Found，Location 指向原始 URL
+```
+
+### H2 控制台（开发环境）
+
+开发环境使用 H2 内存数据库，可通过浏览器访问控制台查看数据：
+
+- 地址：`http://localhost:8080/h2-console`
+- JDBC URL：`jdbc:h2:mem:shorturl`
+- 用户名：`sa`
+- 密码：空
+
+### 项目结构
+
+```
+shorturl/
+├── src/main/java/com/luye/shorturl/
+│   ├── controller/     # REST API 控制器
+│   ├── dto/            # 请求/响应数据对象
+│   ├── entity/         # JPA 实体
+│   ├── exception/      # 异常定义与全局处理
+│   ├── repository/     # 数据访问层
+│   ├── service/        # 业务逻辑层
+│   └── util/           # 工具类（Base62 编码器）
+├── src/main/resources/
+│   └── application.yml # 应用配置
+└── DESIGN.md           # 本文档
+```
+
+---
+
+## 0.2 前端响应式布局
+
+前端项目位于 `frontend/` 目录，纯 HTML + CSS 实现，无需构建工具。
+
+```bash
+# 直接用浏览器打开
+open frontend/index.html
+
+# 或使用任意静态服务器，例如 Python
+cd frontend
+python -m http.server 3000
+# 访问 http://localhost:3000
+```
+
+---
+
 ## 1. 短码生成算法
 
 ### 生成策略
